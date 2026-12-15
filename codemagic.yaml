@@ -1,0 +1,39 @@
+workflows:
+  discord2-ios:
+    name: Discord 2 - iOS
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.example.Discord2
+      vars:
+        XCODE_PROJECT: "Discord2/Discord2.xcodeproj"
+        XCODE_SCHEME: "Discord2"
+      xcode: latest
+    scripts:
+      - name: Check project
+        script: |
+          xcodebuild -list -project "$XCODE_PROJECT"
+      - name: Build and archive
+        script: |
+          xcode-project use-profiles
+          xcodebuild archive \
+            -project "$XCODE_PROJECT" \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$CM_BUILD_DIR/Discord2.xcarchive" \
+            CODE_SIGN_STYLE=Manual
+      - name: Export IPA
+        script: |
+          xcodebuild -exportArchive \
+            -archivePath "$CM_BUILD_DIR/Discord2.xcarchive" \
+            -exportOptionsPlist "$HOME/export_options.plist" \
+            -exportPath "$CM_BUILD_DIR/build/ios/ipa"
+    artifacts:
+      - build/ios/ipa/*.ipa
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
